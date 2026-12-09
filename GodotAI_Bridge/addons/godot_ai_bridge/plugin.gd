@@ -3,9 +3,8 @@ extends EditorPlugin
 
 const SERVER_SCRIPT = preload("res://addons/godot_ai_bridge/scripts/mcp_server.gd")
 
-# Keep this untyped: the preloaded script exposes custom signals and properties.
 var server
-var main_panel: Control
+var main_panel: VBoxContainer
 var status_label: Label
 var url_label: Label
 
@@ -20,8 +19,6 @@ func _enter_tree() -> void:
 	_build_main_screen()
 	var editor_screen := get_editor_interface().get_editor_main_screen()
 	editor_screen.add_child(main_panel)
-	# The editor main screen is a VBoxContainer. Its children must request
-	# vertical expansion or a zero-height Control can produce a blank tab.
 	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_panel.visible = false
@@ -49,7 +46,10 @@ func _get_plugin_name() -> String:
 
 
 func _get_plugin_icon() -> Texture2D:
-	return get_editor_interface().get_editor_theme().get_icon("Network", "EditorIcons")
+	var theme := get_editor_interface().get_editor_theme()
+	if theme and theme.has_icon("Network", "EditorIcons"):
+		return theme.get_icon("Network", "EditorIcons")
+	return null
 
 
 func _make_visible(visible: bool) -> void:
@@ -58,14 +58,18 @@ func _make_visible(visible: bool) -> void:
 
 
 func _build_main_screen() -> void:
-	main_panel = Control.new()
+	# Use a Container as the root so the editor calculates the panel layout.
+	# A plain Control root can receive a zero-sized rect in some mobile editor layouts.
+	main_panel = VBoxContainer.new()
 	main_panel.name = "GodotAI_Bridge_MainScreen"
 	main_panel.custom_minimum_size = Vector2(0, 420)
 	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_panel.add_theme_constant_override("separation", 10)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_theme_constant_override("margin_left", 16)
 	margin.add_theme_constant_override("margin_top", 16)
 	margin.add_theme_constant_override("margin_right", 16)
@@ -75,6 +79,7 @@ func _build_main_screen() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroll)
 
 	var content := VBoxContainer.new()
@@ -89,7 +94,7 @@ func _build_main_screen() -> void:
 	content.add_child(title)
 
 	var description := Label.new()
-	description.text = "Connect an MCP client to control this Godot project."
+	description.text = "MCP connection controls"
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(description)
 
@@ -103,7 +108,7 @@ func _build_main_screen() -> void:
 	content.add_child(status_label)
 
 	var endpoint_title := Label.new()
-	endpoint_title.text = "LOCAL MCP ENDPOINT"
+	endpoint_title.text = "MCP ADDRESS"
 	content.add_child(endpoint_title)
 
 	url_label = Label.new()
@@ -112,53 +117,42 @@ func _build_main_screen() -> void:
 	url_label.selectable = true
 	content.add_child(url_label)
 
-	var copy_button := Button.new()
-	copy_button.text = "COPY MCP URL"
-	copy_button.custom_minimum_size = Vector2(0, 52)
-	copy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	copy_button.pressed.connect(_copy_local_url)
-	content.add_child(copy_button)
-
-	var start_button := Button.new()
-	start_button.text = "START SERVER"
-	start_button.custom_minimum_size = Vector2(0, 52)
-	start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_button.pressed.connect(_start_server)
-	content.add_child(start_button)
-
-	var stop_button := Button.new()
-	stop_button.text = "STOP SERVER"
-	stop_button.custom_minimum_size = Vector2(0, 52)
-	stop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stop_button.pressed.connect(_stop_server)
-	content.add_child(stop_button)
-
-	var new_session_button := Button.new()
-	new_session_button.text = "GENERATE NEW SESSION"
-	new_session_button.custom_minimum_size = Vector2(0, 52)
-	new_session_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	new_session_button.pressed.connect(_new_session)
-	content.add_child(new_session_button)
+	_add_action_button(content, "COPY MCP ADDRESS", _copy_local_url)
+	_add_action_button(content, "START SERVER", _start_server)
+	_add_action_button(content, "STOP SERVER", _stop_server)
+	_add_action_button(content, "NEW SESSION", _new_session)
 
 	var note := Label.new()
-	note.text = "Local endpoint only: 127.0.0.1. Public Cloudflare access is not configured yet."
+	note.text = "Address is local to this device: 127.0.0.1:39050. Remote access is not configured."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(note)
 
 
+func _add_action_button(parent: VBoxContainer, button_text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = button_text
+	button.custom_minimum_size = Vector2(0, 56)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_ALL
+	button.pressed.connect(action)
+	parent.add_child(button)
+
+
 func _get_local_url() -> String:
+	if not is_instance_valid(server):
+		return "Server is not initialized"
 	return "http://127.0.0.1:39050" + str(server.get("_mcp_path"))
 
 
 func _copy_local_url() -> void:
 	DisplayServer.clipboard_set(_get_local_url())
-	status_label.text = "MCP URL copied to clipboard."
+	status_label.text = "MCP address copied."
 
 
 func _new_session() -> void:
 	server.call("_new_session")
 	url_label.text = _get_local_url()
-	status_label.text = "A new session link was generated."
+	status_label.text = "New session generated."
 
 
 func _start_server() -> void:
@@ -172,8 +166,10 @@ func _stop_server() -> void:
 
 
 func _on_started() -> void:
-	status_label.text = "RUNNING - local MCP server is listening."
+	if is_instance_valid(status_label):
+		status_label.text = "RUNNING - MCP server is listening."
 
 
 func _on_stopped() -> void:
-	status_label.text = "STOPPED - local MCP server is not listening."
+	if is_instance_valid(status_label):
+		status_label.text = "STOPPED - MCP server is not listening."
