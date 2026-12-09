@@ -3,6 +3,7 @@ on:
   create:
   push:
     tags: ["v*"]
+    branches: ["release/*"]
   workflow_dispatch:
     inputs:
       version:
@@ -28,6 +29,8 @@ jobs:
             VERSION="${GITHUB_REF_NAME#release/v}"
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
+          elif [[ "$GITHUB_REF" == refs/heads/release/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#release/v}"
           else
             VERSION="${{ inputs.version }}"
           fi
