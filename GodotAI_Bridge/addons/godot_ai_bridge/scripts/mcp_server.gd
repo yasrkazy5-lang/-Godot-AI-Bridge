@@ -33,15 +33,16 @@ func _process(_delta: float) -> void:
 		if peer.get_status() == StreamPeerTCP.STATUS_NONE or peer.get_status() == StreamPeerTCP.STATUS_ERROR:
 			_drop_peer(peer)
 			continue
-		var count := peer.get_available_bytes()
+		var count: int = peer.get_available_bytes()
 		if count <= 0:
 			continue
-		var packet := peer.get_data(count)
+		var packet: Array = peer.get_data(count)
 		if packet[0] != OK:
 			_drop_peer(peer)
 			continue
-		var key := peer.get_instance_id()
-		var raw := str(_buffers.get(key, "")) + packet[1].get_string_from_utf8()
+		var key: int = peer.get_instance_id()
+		var received_bytes: PackedByteArray = packet[1]
+		var raw: String = str(_buffers.get(key, "")) + received_bytes.get_string_from_utf8()
 		_buffers[key] = raw
 		_handle_if_complete(peer, raw)
 
