@@ -252,10 +252,10 @@ func _create_node(args: Dictionary) -> Dictionary:
 	var root := _scene_root()
 	if not root:
 		return {"error":"No edited scene"}
-	var class_name := str(args.get("class_name",""))
-	if not ClassDB.can_instantiate(class_name):
+	var node_class := str(args.get("class_name",""))
+	if not ClassDB.can_instantiate(node_class):
 		return {"error":"Unknown Godot class"}
-	var node := ClassDB.instantiate(class_name) as Node
+	var node := ClassDB.instantiate(node_class) as Node
 	if not node:
 		return {"error":"Class is not a Node"}
 	var parent_path := str(args.get("parent_path","."))
@@ -263,7 +263,7 @@ func _create_node(args: Dictionary) -> Dictionary:
 	if not parent:
 		node.free()
 		return {"error":"Parent node not found"}
-	node.name = str(args.get("name",class_name))
+	node.name = str(args.get("name",node_class))
 	parent.add_child(node)
 	node.owner = root
-	return {"ok":true,"name":str(node.name),"path":str(node.get_path()),"type":class_name}
+	return {"ok":true,"name":str(node.name),"path":str(node.get_path()),"type":node_class}
