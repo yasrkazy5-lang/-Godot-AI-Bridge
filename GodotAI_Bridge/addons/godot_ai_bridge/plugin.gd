@@ -3,7 +3,8 @@ extends EditorPlugin
 
 const SERVER_SCRIPT = preload("res://addons/godot_ai_bridge/scripts/mcp_server.gd")
 
-var server: Node
+# Keep this untyped: the preloaded script exposes custom signals and properties.
+var server
 var main_panel: Control
 var status_label: Label
 var url_label: Label
