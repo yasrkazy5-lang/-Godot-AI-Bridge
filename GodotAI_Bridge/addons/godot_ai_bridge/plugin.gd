@@ -17,7 +17,13 @@ func _enter_tree() -> void:
 	add_child(server)
 
 	_build_main_screen()
-	get_editor_interface().get_editor_main_screen().add_child(main_panel)
+	var editor_screen := get_editor_interface().get_editor_main_screen()
+	editor_screen.add_child(main_panel)
+	# The editor main screen is a VBoxContainer. Its children must request
+	# vertical expansion or a zero-height Control can produce a blank tab.
+	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_panel.visible = false
 
 	server.started.connect(_on_started)
 	server.stopped.connect(_on_stopped)
@@ -41,18 +47,21 @@ func _get_plugin_name() -> String:
 	return "AI Bridge"
 
 
+func _get_plugin_icon() -> Texture2D:
+	return get_editor_interface().get_editor_theme().get_icon("Network", "EditorIcons")
+
+
 func _make_visible(visible: bool) -> void:
 	if is_instance_valid(main_panel):
 		main_panel.visible = visible
 
 
 func _build_main_screen() -> void:
-	# Use a direct full-rect layout; avoid nested scrolling containers because
-	# some embedded/mobile editor layouts may not calculate their minimum size.
 	main_panel = Control.new()
 	main_panel.name = "GodotAI_Bridge_MainScreen"
-	main_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	main_panel.visible = false
+	main_panel.custom_minimum_size = Vector2(0, 420)
+	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -62,10 +71,16 @@ func _build_main_screen() -> void:
 	margin.add_theme_constant_override("margin_bottom", 16)
 	main_panel.add_child(margin)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(scroll)
+
 	var content := VBoxContainer.new()
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 12)
-	margin.add_child(content)
+	scroll.add_child(content)
 
 	var title := Label.new()
 	title.text = "Godot AI Bridge"
@@ -78,15 +93,16 @@ func _build_main_screen() -> void:
 	content.add_child(description)
 
 	var status_title := Label.new()
-	status_title.text = "Server status"
+	status_title.text = "SERVER STATUS"
 	content.add_child(status_title)
 
 	status_label = Label.new()
 	status_label.text = "Starting local MCP server..."
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(status_label)
 
 	var endpoint_title := Label.new()
-	endpoint_title.text = "Local MCP endpoint"
+	endpoint_title.text = "LOCAL MCP ENDPOINT"
 	content.add_child(endpoint_title)
 
 	url_label = Label.new()
@@ -96,26 +112,30 @@ func _build_main_screen() -> void:
 	content.add_child(url_label)
 
 	var copy_button := Button.new()
-	copy_button.text = "Copy MCP URL"
-	copy_button.custom_minimum_size = Vector2(0, 48)
+	copy_button.text = "COPY MCP URL"
+	copy_button.custom_minimum_size = Vector2(0, 52)
+	copy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	copy_button.pressed.connect(_copy_local_url)
 	content.add_child(copy_button)
 
 	var start_button := Button.new()
 	start_button.text = "START SERVER"
-	start_button.custom_minimum_size = Vector2(0, 48)
+	start_button.custom_minimum_size = Vector2(0, 52)
+	start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	start_button.pressed.connect(_start_server)
 	content.add_child(start_button)
 
 	var stop_button := Button.new()
 	stop_button.text = "STOP SERVER"
-	stop_button.custom_minimum_size = Vector2(0, 48)
+	stop_button.custom_minimum_size = Vector2(0, 52)
+	stop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stop_button.pressed.connect(_stop_server)
 	content.add_child(stop_button)
 
 	var new_session_button := Button.new()
-	new_session_button.text = "Generate new session link"
-	new_session_button.custom_minimum_size = Vector2(0, 48)
+	new_session_button.text = "GENERATE NEW SESSION"
+	new_session_button.custom_minimum_size = Vector2(0, 52)
+	new_session_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	new_session_button.pressed.connect(_new_session)
 	content.add_child(new_session_button)
 
