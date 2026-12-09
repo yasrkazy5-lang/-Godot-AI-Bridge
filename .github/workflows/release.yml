@@ -1,0 +1,48 @@
+name: Package and publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, for example 0.2.0-dev.1"
+        required: true
+        default: "0.2.0-dev.1"
+      prerelease:
+        description: "Mark this as a pre-release"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate source
+        run: python tools/validate_source.py
+      - name: Build addon and source archives
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p dist/addon dist/source
+          cp -R GodotAI_Bridge/addons dist/addon/
+          cp -R GodotAI_Bridge AndroidCompanion docs tools README.md .gitignore dist/source/
+          cd dist
+          zip -r "Godot-AI-Bridge-Godot-Addon-${VERSION}.zip" addon
+          zip -r "Godot-AI-Bridge-Source-${VERSION}.zip" source
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: Godot AI Bridge v${{ inputs.version }}
+          prerelease: ${{ inputs.prerelease }}
+          generate_release_notes: true
+          files: |
+            dist/Godot-AI-Bridge-Godot-Addon-${{ inputs.version }}.zip
+            dist/Godot-AI-Bridge-Source-${{ inputs.version }}.zip
