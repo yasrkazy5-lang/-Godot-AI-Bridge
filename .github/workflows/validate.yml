@@ -1,0 +1,27 @@
+name: Validate source
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate source structure
+        run: python tools/validate_source.py
+      - name: Check addon files
+        run: |
+          test -f GodotAI_Bridge/addons/godot_ai_bridge/plugin.cfg
+          test -f GodotAI_Bridge/addons/godot_ai_bridge/plugin.gd
+          test -f GodotAI_Bridge/addons/godot_ai_bridge/scripts/mcp_server.gd
