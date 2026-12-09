@@ -19,6 +19,7 @@ func _enter_tree() -> void:
 	_build_main_screen()
 	var editor_screen := get_editor_interface().get_editor_main_screen()
 	editor_screen.add_child(main_panel)
+	main_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	main_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	main_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_panel.visible = false
@@ -55,6 +56,9 @@ func _get_plugin_icon() -> Texture2D:
 func _make_visible(visible: bool) -> void:
 	if is_instance_valid(main_panel):
 		main_panel.visible = visible
+		if visible:
+			main_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			main_panel.queue_sort()
 
 
 func _build_main_screen() -> void:
