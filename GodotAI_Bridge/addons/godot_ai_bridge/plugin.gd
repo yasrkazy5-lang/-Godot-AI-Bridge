@@ -28,11 +28,11 @@ func _exit_tree() -> void:
 	if is_instance_valid(server):
 		server.stop_server()
 	if is_instance_valid(main_panel):
-		main_panel.get_parent().remove_child(main_panel)
+		if main_panel.get_parent():
+			main_panel.get_parent().remove_child(main_panel)
 		main_panel.queue_free()
 
 
-# Display this plugin as a main-screen tab beside 2D, 3D, Script and AssetLib.
 func _has_main_screen() -> bool:
 	return true
 
@@ -47,20 +47,25 @@ func _make_visible(visible: bool) -> void:
 
 
 func _build_main_screen() -> void:
-	main_panel = PanelContainer.new()
+	# Use a direct full-rect layout; avoid nested scrolling containers because
+	# some embedded/mobile editor layouts may not calculate their minimum size.
+	main_panel = Control.new()
 	main_panel.name = "GodotAI_Bridge_MainScreen"
 	main_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	main_panel.visible = false
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_panel.add_child(scroll)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	main_panel.add_child(margin)
 
 	var content := VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.add_theme_constant_override("separation", 12)
-	scroll.add_child(content)
+	margin.add_child(content)
 
 	var title := Label.new()
 	title.text = "Godot AI Bridge"
@@ -92,35 +97,30 @@ func _build_main_screen() -> void:
 
 	var copy_button := Button.new()
 	copy_button.text = "Copy MCP URL"
-	copy_button.custom_minimum_size.y = 44
+	copy_button.custom_minimum_size = Vector2(0, 48)
 	copy_button.pressed.connect(_copy_local_url)
 	content.add_child(copy_button)
 
-	var actions := HBoxContainer.new()
-	content.add_child(actions)
-
 	var start_button := Button.new()
-	start_button.text = "Start server"
-	start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	start_button.custom_minimum_size.y = 44
+	start_button.text = "START SERVER"
+	start_button.custom_minimum_size = Vector2(0, 48)
 	start_button.pressed.connect(_start_server)
-	actions.add_child(start_button)
+	content.add_child(start_button)
 
 	var stop_button := Button.new()
-	stop_button.text = "Stop server"
-	stop_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stop_button.custom_minimum_size.y = 44
+	stop_button.text = "STOP SERVER"
+	stop_button.custom_minimum_size = Vector2(0, 48)
 	stop_button.pressed.connect(_stop_server)
-	actions.add_child(stop_button)
+	content.add_child(stop_button)
 
 	var new_session_button := Button.new()
 	new_session_button.text = "Generate new session link"
-	new_session_button.custom_minimum_size.y = 44
+	new_session_button.custom_minimum_size = Vector2(0, 48)
 	new_session_button.pressed.connect(_new_session)
 	content.add_child(new_session_button)
 
 	var note := Label.new()
-	note.text = "This is a local-only address (127.0.0.1). A public Cloudflare URL is not available yet; the Android companion tunnel still needs to be integrated."
+	note.text = "Local endpoint only: 127.0.0.1. Public Cloudflare access is not configured yet."
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(note)
 
