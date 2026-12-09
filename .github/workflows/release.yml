@@ -44,8 +44,9 @@ jobs:
           mkdir -p dist/addon dist/source
           cp -R GodotAI_Bridge/addons dist/addon/
           cp -R GodotAI_Bridge AndroidCompanion docs tools README.md .gitignore dist/source/
-          cd dist
-          zip -r "Godot-AI-Bridge-Godot-Addon-${VERSION}.zip" addon
+          cd dist/addon
+          zip -r "../Godot-AI-Bridge-Godot-Addon-${VERSION}.zip" addons
+          cd ../
           zip -r "Godot-AI-Bridge-Source-${VERSION}.zip" source
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
