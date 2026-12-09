@@ -1,45 +1,31 @@
 # Godot AI Bridge
 
-Android-first MCP bridge for controlling the **Godot 4.7 editor** from an MCP-capable AI client.
+An experimental Godot Editor-to-MCP bridge for connecting an MCP-capable AI client to a running Godot editor.
 
-> **Status: 0.2.0-dev source prototype.** The repository contains source code and packaging workflows. It is not yet a tested Android APK or a production-ready remote MCP server.
+**Status: 0.2.0-dev — experimental source release.** The Godot addon and Android companion source are provided for testing. This is not a production-ready remote-control service; no prebuilt APK is supplied.
 
-## Components
+## Current implemented features
 
-- `GodotAI_Bridge/` — Godot EditorPlugin and local MCP server.
-- `AndroidCompanion/` — Android companion app source intended to run Cloudflare Quick Tunnel.
-- `docs/` — tool catalog, security notes and roadmap.
-- `tools/validate_source.py` — lightweight source-structure validation.
+The addon starts a loopback HTTP endpoint on 127.0.0.1:39050 with a random session-protected MCP path. It currently exposes 9 tools: project status, project file listing/reading/writing, edited scene tree inspection, editor selection inspection, node creation, and scene saving.
 
-## Current capabilities
+See docs/TOOLS.md, docs/SECURITY.md, and docs/ROADMAP.md.
 
-The addon declares 53 MCP tools covering project files, scene tree and nodes, Inspector properties, scripts, animation resources, shaders/materials/textures/meshes, project settings, input map, and editor run control.
+## Install the Godot addon
 
-See [the tool catalog](docs/TOOLS.md) for names and arguments.
+1. Download the Godot-AI-Bridge-Godot-Addon archive from GitHub Releases.
+2. Extract it.
+3. Copy addons/godot_ai_bridge into your Godot project's addons/ folder.
+4. In Godot, open Project → Project Settings → Plugins and enable Godot AI Bridge.
+5. Open the Godot AI Bridge dock to view the local endpoint.
 
-## Installation (addon source)
+## Android companion
 
-1. Copy `GodotAI_Bridge/addons/godot_ai_bridge` into your Godot project's `addons/` directory.
-2. Open **Project → Project Settings → Plugins**.
-3. Enable **Godot AI Bridge**.
-4. Open the dock and confirm that the local server starts.
+AndroidCompanion contains a Gradle project skeleton. It still requires an Android-compatible cloudflared ARM64 executable at app/src/main/assets/arm64-v8a/cloudflared. That binary is not bundled, so the companion cannot establish a public tunnel yet. Never substitute a Linux desktop binary.
 
-The server listens on `127.0.0.1:39050` and exposes a random session-protected MCP path. The companion app is not yet ready to create a working public tunnel because its Android-native `cloudflared` executable is not included.
+## Validation and limitations
 
-## Validation status
-
-The included validator checks tool/handler consistency and Android manifest XML structure. It does **not** compile GDScript/Kotlin, run Godot, verify MCP Streamable HTTP compliance, or test on a physical Android device.
-
-Before using this with a real project, review [Security](docs/SECURITY.md) and [Roadmap](docs/ROADMAP.md).
-
-## Release artifacts
-
-A tagged GitHub Release is intended to contain:
-- A Godot addon ZIP for manual installation.
-- A full source ZIP including the Android companion.
-
-The Android APK will only be published after a reproducible Android build and device testing. Do not treat the current development source as a ready-to-install app.
+The Python validator checks source structure, tool dispatch names, Android manifest XML, and required build files. It does not compile GDScript or Kotlin, run Godot, verify full MCP Streamable HTTP compliance, or test on a phone. Keep the local endpoint private.
 
 ## License
 
-No license has been assigned yet. All rights reserved by the repository owner unless a license file is added.
+No license has been assigned. All rights reserved by the repository owner unless a license file is added.
